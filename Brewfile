@@ -9,7 +9,6 @@ brew "git"
 brew "gum"
 brew "jq"
 brew "libyaml" # para compilar Ruby
-brew "mas"
 brew "mise"
 brew "mole"
 brew "rclone" # para sync-wallpapers
@@ -27,6 +26,3 @@ cask "postgres-app"
 cask "rex-app"
 cask "safari-technology-preview"
 cask "tailscale-app"
-
-mas "TestFlight", id: 899247664
-mas "Xcode", id: 497799835

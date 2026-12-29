@@ -39,6 +39,39 @@ Si la Mac va a compilar apps de iOS, prepárale su propio Apple ID:
 2. Guarda su contraseña en el vault `Developer`.
 3. En App Store Connect → Users and Access, invítalo a tu equipo con el rol Developer.
 
+## Si es para trabajar con un cliente
+
+El perfil `client` es igual, pero no baja mis hosts de SSH, no conecta el bucket de wallpapers y fuentes, y no instala Xcode ni TestFlight. Sigue los mismos pasos, con estos cambios:
+
+- Antes de empezar: el token de 1Password es de una cuenta de servicio nueva que solo lee el vault del cliente. El vault puede tener cualquier nombre. No hace falta el Apple ID.
+- Paso 1: sáltate la App Store.
+- Paso 2: corre el comando con `download client` en vez de `download claude`. Si algo falla, corre `~/Developer/dotfiles/setup client`.
+- Paso 3: aprueba el inicio de sesión de Claude en un navegador con la cuenta del cliente. En el iPhone, la app de Claude solo muestra esta Mac con esa cuenta.
+- Paso 4: no la dejes entrar a mis droplets. Si `ssh <nombre>` dice "Permission denied (publickey)", agrega la llave a mano en `~/.ssh/authorized_keys` de la Mac, por Screen Sharing: este perfil solo lee las llaves de GitHub la primera vez.
+
+Al terminar el paso 3, haz esto:
+
+1. Quítale a `gh` el permiso de agregar llaves a mi cuenta de GitHub, porque mis otras máquinas de Claude confían en las llaves nuevas de esa cuenta. Apruébalo igual que el inicio de sesión de GitHub.
+
+    ```bash
+    gh auth refresh -h github.com -r admin:public_key,admin:ssh_signing_key
+    ```
+
+2. En la consola de Tailscale, en Access controls, agrega el tag y cambia la regla que deja pasar todo (la que tiene `"src": ["*"]`) por esta. Mis dispositivos llegan a la Mac, pero ella no llega a ninguno. Si queda otra regla con `"src": ["*"]`, el tag no sirve de nada.
+
+    ```json
+    "tagOwners": { "tag:client": ["autogroup:admin"] },
+    "grants": [
+      { "src": ["autogroup:member"], "dst": ["*"], "ip": ["*"] }
+    ]
+    ```
+
+3. En Machines, ponle `tag:client` a la Mac y también a su Rex, que es otra máquina en la tailnet.
+4. Revisa la regla. Desde la compu de diario, `ssh <nombre>` entra. Desde la Mac, `nc -z -G 5 <ip de Tailscale> 22` falla con la IP de otra máquina de Claude, que sí escucha en ese puerto.
+5. Pasa la Mac a una red de invitados o a una VLAN que no vea mis otros dispositivos, porque Tailscale no protege la red de la casa. Desde ahí, conéctate siempre por Tailscale: `<nombre>.local` ya no funciona.
+
+El disco no va cifrado, porque el inicio de sesión automático necesita FileVault apagado. El cliente tiene que saberlo antes de darle secretos a esta Mac.
+
 ## 1. Primer arranque
 
 1. Si la Mac ya se usó, bórrala: System Settings → General → Transfer or Reset → Erase All Content and Settings.
@@ -50,7 +83,7 @@ Si la Mac va a compilar apps de iOS, prepárale su propio Apple ID:
 7. No entres a tu Apple Account ni a iCloud. Arriba en System Settings tiene que seguir diciendo "Sign in".
 8. Instala las actualizaciones de macOS.
 9. Prende Screen Sharing: System Settings → General → Sharing. Desde aquí puedes seguir desde la compu de diario, con la app Screen Sharing: la Mac aparece en Network, en el Finder. Así copias y pegas entre las dos.
-10. En la App Store, entra con tu Apple ID principal desde su menú: Store → Sign In. Solo entra a Media & Purchases. El Brewfile instala Xcode y TestFlight de ahí.
+10. En la App Store, entra con tu Apple ID principal desde su menú: Store → Sign In. Solo entra a Media & Purchases. Brewfile.ios instala Xcode y TestFlight de ahí.
 11. Dale Full Disk Access a Terminal: System Settings → Privacy & Security → Full Disk Access.
 12. Cierra Terminal con ⌘Q y ábrela otra vez.
 

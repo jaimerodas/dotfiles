@@ -3,8 +3,8 @@
 # `setup --update`, que actualiza las apps de los Brewfiles y los lenguajes, y
 # pregunta antes de cambiar una preferencia que no esté como dice el repo.
 #
-#   update-dotfiles               con el perfil que guardó setup
-#   update-dotfiles main|claude   la primera vez, si setup no lo ha guardado
+#   update-dotfiles                      con el perfil que guardó setup
+#   update-dotfiles main|claude|client   la primera vez, si setup no lo ha guardado
 set -euo pipefail
 
 # Desde el symlink de ~/.local/bin hasta el repo

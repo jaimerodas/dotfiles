@@ -53,8 +53,11 @@ fi
 # Claude, que no entran unas a otras. Se agregan, nunca se quitan.
 # Leerlas pide el permiso admin:public_key que github.sh le da a gh.
 AUTHORIZED="$HOME/.ssh/authorized_keys"
-github_keys="$(gh api user/keys --jq '.[] | select(.title | startswith("claude@") | not) | .key' 2>/dev/null || true)"
-if [[ -z "$github_keys" ]]; then
+# En la de un cliente quito ese permiso después de setup: solo se leen una vez.
+if $CLIENT && [[ -s "$AUTHORIZED" ]]; then
+	ok "This Mac already has keys that can log in"
+elif ! github_keys="$(gh api user/keys --jq '.[] | select(.title | startswith("claude@") | not) | .key' 2>/dev/null)" \
+	|| [[ -z "$github_keys" ]]; then
 	warn "I could not read your GitHub keys. When gh is logged in, run setup again."
 else
 	(umask 077; touch "$AUTHORIZED")

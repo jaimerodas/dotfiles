@@ -1,0 +1,6 @@
+# Para hacer apps de iOS. Salen de la App Store, que pide un Apple ID, así que
+# las máquinas de un cliente no las llevan.
+brew "mas"
+
+mas "TestFlight", id: 899247664
+mas "Xcode", id: 497799835

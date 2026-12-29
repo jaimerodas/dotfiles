@@ -1,6 +1,6 @@
 #!/bin/bash
 # Arranque en una Mac nueva: baja el repo y corre setup con el perfil que le
-# pases (main o claude). El README dice cómo correrlo.
+# pases (main, claude o client). El README dice cómo correrlo.
 set -e
 
 DEST="$HOME/Developer/dotfiles"

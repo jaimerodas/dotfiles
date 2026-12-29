@@ -3,7 +3,8 @@
 #
 #   ./setup main     mi compu de diario
 #   ./setup claude   una máquina dedicada a Claude
-#   ./setup --update [main|claude]   la pone al día; la llama update-dotfiles
+#   ./setup client   igual, para trabajar con un cliente: sin mis secretos ni Xcode
+#   ./setup --update [main|claude|client]   la pone al día; la llama update-dotfiles
 #
 # Con --update no pregunta si instala las apps, y sube de versión los lenguajes.
 # En una compu ya configurada, antes de cambiar una preferencia de macOS, el
@@ -20,18 +21,21 @@ if [[ "${1:-}" == --update ]]; then
 	UPDATE=true
 	shift
 	if [[ $# -eq 0 && ! -f "$PROFILE_FILE" ]]; then
-		echo "I don't know this machine's profile. Say it this once: update-dotfiles main|claude" >&2
+		echo "I don't know this machine's profile. Say it this once: update-dotfiles main|claude|client" >&2
 		exit 1
 	fi
 fi
 PROFILE="${1:-}"
 if $UPDATE && [[ -z "$PROFILE" ]]; then PROFILE="$(cat "$PROFILE_FILE")"; fi
 case "$PROFILE" in
-	main | claude) ;;
-	*) echo "Usage: $0 [--update] main|claude" >&2; exit 1 ;;
+	main | claude | client) ;;
+	*) echo "Usage: $0 [--update] main|claude|client" >&2; exit 1 ;;
 esac
 mkdir -p "$(dirname "$PROFILE_FILE")"
 echo "$PROFILE" > "$PROFILE_FILE"
+# client es claude menos lo que dice $CLIENT: los demás pasos lo tratan como claude
+CLIENT=false
+if [[ "$PROFILE" == client ]]; then CLIENT=true PROFILE=claude; fi
 mkdir -p "$(dirname "$LOG")"
 date > "$LOG"
 
@@ -272,7 +276,7 @@ upgrade_languages() {
 # --- Los pasos ---------------------------------------------------------------
 # Primero lo que me necesita, y luego lo largo, que corre solo.
 
-printf '\n  %s%s%s · %s\n\n' "$b" "$(scutil --get ComputerName)" "$reset" "$PROFILE" >&3
+printf '\n  %s%s%s · %s\n\n' "$b" "$(scutil --get ComputerName)" "$reset" "$(cat "$PROFILE_FILE")" >&3
 
 if [[ ! -x /opt/homebrew/bin/brew ]]; then
 	section "Homebrew"
@@ -297,8 +301,8 @@ fi
 section "System"
 install_apps=true
 if ! $UPDATE && ! ask "Install the Brewfile apps?"; then install_apps=false; fi
-# xcode va dos veces: aquí por si Xcode ya está, y después del Brewfile, que es
-# quien lo instala. Sin su licencia no corren brew, git ni el compilador.
+# xcode va dos veces: aquí por si Xcode ya está, y después de Brewfile.ios, que
+# es quien lo instala. Sin su licencia no corren brew, git ni el compilador.
 run_steps name 1password fish git github xcode server
 
 if $CONFIGURED; then
@@ -306,7 +310,8 @@ if $CONFIGURED; then
 	choose_preferences
 fi
 
-# Brewfile es para todas las máquinas; Brewfile.main, las apps de la de diario.
+# Brewfile es para todas las máquinas; Brewfile.ios, para todas menos las de un
+# cliente; Brewfile.main, las apps de la de diario.
 section "Apps"
 if $install_apps; then
 	if ! $CONFIGURED; then
@@ -314,6 +319,9 @@ if $install_apps; then
 	fi
 	OUTDATED="$(brew outdated --verbose 2>> "$LOG" || true)"
 	bundle "$DOTFILES/Brewfile" || failed "Something in the Brewfile was not installed."
+	if ! $CLIENT; then
+		bundle "$DOTFILES/Brewfile.ios" || failed "Something in Brewfile.ios was not installed."
+	fi
 	run_steps xcode
 	if [[ "$PROFILE" == main ]]; then
 		bundle "$DOTFILES/Brewfile.main" || failed "Something in Brewfile.main was not installed."
@@ -325,7 +333,9 @@ fi
 # Estos corren sin teclado: si algo pregunta, falla en vez de esperar una
 # respuesta a una pregunta que nadie ve.
 section "Config"
-run_steps links ssh claude rex files < /dev/null >> "$LOG" 2>&1
+steps=(links ssh claude rex files)
+if $CLIENT; then steps=(links claude rex); fi # ni mis hosts ni mi bucket
+run_steps "${steps[@]}" < /dev/null >> "$LOG" 2>&1
 
 section "Languages"
 run_steps mise < /dev/null >> "$LOG" 2>&1
