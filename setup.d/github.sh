@@ -20,7 +20,7 @@ fi
 
 # download clona por HTTPS porque la Mac nueva aún no tiene llave. Para hacer push, SSH.
 if [[ "$(git -C "$DOTFILES" remote get-url origin)" == https://github.com/* ]]; then
-	git -C "$DOTFILES" remote set-url origin git@github.com:jaimerodas/.dotfiles.git
+	git -C "$DOTFILES" remote set-url origin git@github.com:jaimerodas/dotfiles.git
 	bold "The dotfiles repo now pushes over SSH"
 fi
 

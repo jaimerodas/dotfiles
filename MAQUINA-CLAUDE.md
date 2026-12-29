@@ -90,7 +90,7 @@ El disco no va cifrado, porque el inicio de sesión automático necesita FileVau
 ## 2. Correr setup
 
 ```bash
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/jaimerodas/.dotfiles/main/download)" download claude
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/jaimerodas/dotfiles/main/download)" download claude
 ```
 
 Las preguntas llegan en este orden:

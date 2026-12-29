@@ -14,7 +14,7 @@ if ! xcode-select -p >/dev/null 2>&1; then
 fi
 
 if [ ! -d "$DEST" ]; then
-	git clone https://github.com/jaimerodas/.dotfiles.git "$DEST"
+	git clone https://github.com/jaimerodas/dotfiles.git "$DEST"
 fi
 
 exec "$DEST/setup" "$@"

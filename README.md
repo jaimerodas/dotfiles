@@ -3,7 +3,7 @@
 Si quieres instalar esto en chinga, dale Full Disk Access a la terminal (System Settings → Privacy & Security) y entra a la App Store. Luego corre esto en tu compu nueva:
 
 ```bash
-sh -c "$(curl -fsSL https://raw.githubusercontent.com/jaimerodas/.dotfiles/main/download)" download main
+sh -c "$(curl -fsSL https://raw.githubusercontent.com/jaimerodas/dotfiles/main/download)" download main
 ```
 
 Al final abre Safari una vez, ciérralo, corre `update-dotfiles` en una terminal nueva y marca todo con ctrl+a. Luego prende las extensiones de Safari, escoge el buscador, abre Postgres.app una vez e instala Downright.
