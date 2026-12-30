@@ -67,7 +67,7 @@ Each script is sourced by `setup` and uses its helpers: `ok()`, `bold()`, `note(
 | 1password.sh | Main: installs 1Password and waits until its CLI sees an account, then turns on its system password autofill. Claude: stores the service account token. When setup does not run from fish, it reads the token back from that file | `op account list`; the token file |
 | fish.sh | Installs fish if missing and makes it the default shell | Reads the user's shell with `dscl` |
 | git.sh | Prompts for name and email; on main, reads the signing key from 1Password | Checks global user.name and user.email |
-| github.sh | Logs `gh` in and switches the repo remote from HTTPS to SSH. Claude profile: creates the machine's SSH key and registers it for access and signing | `gh auth status`, the remote URL, the key file and `user.signingkey` |
+| github.sh | Logs `gh` in and switches the repo remote to SSH, from HTTPS or from the old repo name (`.dotfiles`). Claude profile: creates the machine's SSH key and registers it for access and signing | `gh auth status`, the remote URL, the key file and `user.signingkey` |
 | links.sh | Symlinks every config | `link` skips a link that is already right; anything else in the way is kept as `.bak` |
 | ssh.sh | Not on `client`. Downloads the SSH hosts from 1Password | Checks `~/.ssh/config.local` |
 | xcode.sh | Accepts the Xcode license and installs its components, with `sudo`. Runs twice: with the steps that need the user, and again after `Brewfile.ios`, which is what installs Xcode. Without the license `brew`, `git`, `python3` and the compiler refuse to run | `xcodebuild -checkFirstLaunchStatus` and `-license check` |

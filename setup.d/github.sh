@@ -19,10 +19,13 @@ else
 fi
 
 # download clona por HTTPS porque la Mac nueva aún no tiene llave. Para hacer push, SSH.
-if [[ "$(git -C "$DOTFILES" remote get-url origin)" == https://github.com/* ]]; then
-	git -C "$DOTFILES" remote set-url origin git@github.com:jaimerodas/dotfiles.git
-	bold "The dotfiles repo now pushes over SSH"
-fi
+# Y el repo se llamaba .dotfiles: las compus de entonces todavía apuntan ahí.
+case "$(git -C "$DOTFILES" remote get-url origin)" in
+	https://github.com/* | git@github.com:jaimerodas/.dotfiles*)
+		git -C "$DOTFILES" remote set-url origin git@github.com:jaimerodas/dotfiles.git
+		bold "The dotfiles repo now uses git@github.com:jaimerodas/dotfiles.git"
+		;;
+esac
 
 if [[ "$PROFILE" != claude ]]; then return 0; fi
 
