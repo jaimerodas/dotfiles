@@ -18,6 +18,18 @@ else
 	ok "gh is already logged in to GitHub"
 fi
 
+# ssh/config solo acepta la llave de host RSA de GitHub, y git no la guarda si
+# ya tiene la Ed25519: ssh diría que la llave cambió, y ni update-dotfiles
+# podría bajar el arreglo. Es la de https://api.github.com/meta
+GITHUB_HOST_KEY="ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk="
+if ssh-keygen -F github.com 2>/dev/null | grep -qF "$GITHUB_HOST_KEY"; then
+	ok "GitHub's RSA host key is already saved"
+else
+	mkdir -p "$HOME/.ssh"
+	echo "github.com $GITHUB_HOST_KEY" >> "$HOME/.ssh/known_hosts"
+	bold "Saved GitHub's RSA host key"
+fi
+
 # download clona por HTTPS porque la Mac nueva aún no tiene llave. Para hacer push, SSH.
 # Y el repo se llamaba .dotfiles: las compus de entonces todavía apuntan ahí.
 case "$(git -C "$DOTFILES" remote get-url origin)" in

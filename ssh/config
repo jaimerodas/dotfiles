@@ -8,6 +8,12 @@ Include ~/.config/rex/ssh_config
 # Los hosts, fuera del repo. setup.d/ssh.sh dice cómo viajan entre máquinas.
 Include ~/.ssh/config.local
 
+# La llave de host RSA de GitHub, y no la Ed25519, que NIST ya no recomienda.
+# No va en `Host *`: un servidor sin llave RSA dejaría de conectar. Los
+# droplets tienen la misma línea en config.local.
+Host github.com
+	HostKeyAlgorithms rsa-sha2-512,rsa-sha2-256
+
 # El agente de 1Password. Donde la app no está (las máquinas de Claude) el
 # socket no existe, y ssh sigue con la llave de ~/.ssh.
 # Va en `Host *` y no en `Match exec`: kamal lee este archivo con Net::SSH,
