@@ -1,0 +1,93 @@
+#!/bin/bash
+# Retira la llave SSH anterior de una máquina de Claude, cuando setup ya creó
+# y registró la nueva (setup.d/github.sh).
+#
+#   rotate-ssh-key [HOST...]   los droplets a los que entra esta máquina
+#
+# En cada HOST agrega la llave nueva. Solo si entra a todos y a GitHub, borra
+# la anterior: de los HOST, de GitHub y de esta máquina. Si algo falla, no
+# borra nada más, y se puede volver a correr. En GitHub la anterior se queda
+# como llave de firma, para que los commits viejos sigan verificados.
+set -euo pipefail
+
+OLD="$HOME/.ssh/id_ed25519"
+NEW="$HOME/.ssh/id_ecdsa"
+
+stop() { echo "✗ $1" >&2; exit 1; }
+
+# ssh con una sola llave. Sin -F /dev/null ni IdentityAgent=none ofrecería
+# también las demás, y una llave nueva que no sirve parecería buena.
+only() { # llave, opciones de ssh
+	local key="$1"
+	shift
+	ssh -n -F /dev/null -i "$key" -o IdentitiesOnly=yes -o IdentityAgent=none \
+		-o BatchMode=yes -o ConnectTimeout=10 "$@"
+}
+
+# -F /dev/null tampoco lee los hosts: aquí salen de la configuración
+address() {
+	ssh -G "$1" </dev/null 2>/dev/null | awk '$1 == "user" { u = $2 } $1 == "hostname" { h = $2 } $1 == "port" { p = $2 }
+		END { print "ssh://" u "@" h ":" p }'
+}
+
+# 0: entra. 1: la rechaza. Si no contesta, se detiene todo.
+enters() { # llave, host, opciones de ssh
+	local key="$1" host="$2" out
+	shift 2
+	if out="$(only "$key" "$@" "$(address "$host")" true 2>&1)"; then return 0; fi
+	if [[ "$out" == *"Permission denied"* ]]; then return 1; fi
+	stop "I could not check $host, so I deleted nothing else: $out"
+}
+
+enters_github() { [[ "$(only "$1" -T git@github.com 2>&1 || true)" == *"successfully authenticated"* ]]; }
+
+for key in "$OLD" "$NEW"; do
+	if [[ ! -f "$key" || ! -f "$key.pub" ]]; then stop "$key or $key.pub is missing. Nothing to rotate, or setup has not created the new key."; fi
+done
+old_blob="$(awk '{ print $2 }' "$OLD.pub")"
+new_blob="$(awk '{ print $2 }' "$NEW.pub")"
+
+signing="$(gh api --paginate user/ssh_signing_keys --jq '.[].key')"
+if [[ "$(git config --global user.signingkey)" != "$NEW.pub" || "$signing" != *"$new_blob"* ]]; then
+	stop "Commits are not signed with $NEW yet. Run update-dotfiles first."
+fi
+
+# Los demás hosts: si la anterior entra a uno, borrarla me dejaría fuera.
+# Solo se prueba la entrada, así que no importa si el host es desconocido.
+others="$(awk 'tolower($1) == "host" { for (i = 2; i <= NF; i++) if ($i !~ /[*?!]/) print $i }' "$HOME/.ssh/config.local" 2>/dev/null || true)"
+for host in $others; do
+	if [[ " $* " == *" $host "* ]]; then continue; fi
+	if enters "$OLD" "$host" -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null; then
+		stop "The old key still gets into $host. Add it to the command, or remove the key there."
+	fi
+done
+
+for host in "$@"; do
+	if enters "$NEW" "$host"; then continue; fi
+	only "$OLD" "$(address "$host")" "cd ~/.ssh && cp -p authorized_keys authorized_keys.before-rotation \
+		&& { [ -z \"\$(tail -c1 authorized_keys)\" ] || echo >> authorized_keys; } \
+		&& echo '$(cat "$NEW.pub")' >> authorized_keys" || stop "I could not add the new key to $host."
+	enters "$NEW" "$host" || stop "$host does not accept the new key. I deleted nothing."
+	echo "✓ The new key gets into $host"
+done
+enters_github "$NEW" || stop "GitHub does not accept the new key. I deleted nothing."
+echo "✓ The new key gets into GitHub"
+
+for host in "$@"; do
+	# Escribe sobre el mismo archivo, para no cambiarle dueño ni permisos, y
+	# solo si la llave nueva sigue ahí
+	only "$NEW" "$(address "$host")" "cd ~/.ssh && umask 077 && { grep -vF '$old_blob' authorized_keys > authorized_keys.new; \
+		grep -qF '$new_blob' authorized_keys.new; } && cat authorized_keys.new > authorized_keys \
+		&& rm authorized_keys.new" || stop "I could not remove the old key from $host."
+	enters "$NEW" "$host" || stop "The new key no longer gets into $host. The copy is ~/.ssh/authorized_keys.before-rotation."
+	if enters "$OLD" "$host"; then stop "The old key still gets into $host."; fi
+	echo "✓ Removed the old key from $host"
+done
+
+old_id="$(gh api --paginate user/keys --jq ".[] | select(.key | contains(\"$old_blob\")) | .id")"
+if [[ -n "$old_id" ]]; then gh ssh-key delete "$old_id" --yes; fi
+if enters_github "$OLD"; then stop "GitHub still accepts the old key."; fi
+echo "✓ Removed the old key from GitHub's login keys"
+
+rm "$OLD" "$OLD.pub"
+echo "✓ Deleted $OLD"

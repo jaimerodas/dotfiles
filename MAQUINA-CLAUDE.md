@@ -139,7 +139,7 @@ En los comandos, `<nombre>` es el nombre de red de la Mac. Tailscale lo encuentr
 3. Deja entrar a la Mac a cada droplet:
 
     ```bash
-    ssh <nombre> cat .ssh/id_ed25519.pub | ssh <droplet> 'cat >> ~/.ssh/authorized_keys'
+    ssh <nombre> cat .ssh/id_ecdsa.pub | ssh <droplet> 'cat >> ~/.ssh/authorized_keys'
     ```
 
 4. Abre Screen Sharing, conéctate a `<nombre>` y elige la pantalla virtual. Se ve nítida sin monitor, así que no hace falta un dummy plug HDMI.

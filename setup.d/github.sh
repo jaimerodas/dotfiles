@@ -29,13 +29,17 @@ esac
 
 if [[ "$PROFILE" != claude ]]; then return 0; fi
 
-KEY="$HOME/.ssh/id_ed25519"
+# P-384 y no Ed25519, que NIST ya retira. GitHub y Ubuntu aún no aceptan las
+# post-cuánticas. bin/rotate-ssh-key quita la llave anterior.
+KEY="$HOME/.ssh/id_ecdsa"
+# La de un cliente ya no tiene permiso de registrar otra: sigue con la suya
+if $CLIENT && [[ -f "$HOME/.ssh/id_ed25519" ]]; then KEY="$HOME/.ssh/id_ed25519"; fi
 KEY_TITLE="claude@$(scutil --get LocalHostName)"
 
 if [[ ! -f "$KEY" ]]; then
 	bold "Creating this machine's SSH key..."
 	mkdir -p "$HOME/.ssh"
-	ssh-keygen -q -t ed25519 -N "" -C "$KEY_TITLE" -f "$KEY"
+	ssh-keygen -q -t ecdsa -b 384 -N "" -C "$KEY_TITLE" -f "$KEY"
 fi
 
 # La misma llave entra y firma

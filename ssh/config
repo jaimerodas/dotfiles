@@ -13,4 +13,7 @@ Include ~/.ssh/config.local
 # Va en `Host *` y no en `Match exec`: kamal lee este archivo con Net::SSH,
 # que no entiende `Match`.
 Host *
+	# macOS pone P-256 primero (/etc/ssh/crypto.conf), y lo que se graba hoy se
+	# podría descifrar después. El ^ deja lo demás para servidores viejos.
+	KexAlgorithms ^mlkem768x25519-sha256
 	IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
